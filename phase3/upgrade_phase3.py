@@ -14,7 +14,55 @@ def load_block() -> str:
     return gzip.decompress(base64.b64decode(payload)).decode("utf-8")
 
 
-BLOCK = load_block()
+def fix_block(block: str) -> str:
+    """Compile fixes applied on top of the packaged block.
+
+    Kept here so the large base64 payload does not have to be regenerated
+    whenever a small borrow-checker fix is needed.
+    """
+    replacements = [
+        (
+            """fn batch_entries_mut(value: &mut Value) -> Option<&mut Vec<Value>> {
+    if let Some(items) = value.as_array_mut() {
+        return Some(items);
+    }
+    return value.get_mut("assets").and_then(Value::as_array_mut);
+}""",
+            """fn batch_entries_mut(value: &mut Value) -> Option<&mut Vec<Value>> {
+    match value {
+        Value::Array(items) => Some(items),
+        Value::Object(map) => map.get_mut("assets").and_then(Value::as_array_mut),
+        _ => None,
+    }
+}""",
+        ),
+        (
+            """            let ready = {
+                let guard = keys.lock().unwrap_or_else(|error| error.into_inner());
+                match &*guard {
+                    KeyState::Pending => None,
+                    KeyState::Failed => Some(None),
+                    KeyState::Ready(secrets) => Some(Some(secrets.clone())),
+                }
+            };""",
+            """            let ready: Option<Option<Tls13Secrets>> = {
+                let guard = keys.lock().unwrap_or_else(|error| error.into_inner());
+                match &*guard {
+                    KeyState::Pending => None,
+                    KeyState::Failed => Some(None),
+                    KeyState::Ready(secrets) => Some(Some(secrets.clone())),
+                }
+            };""",
+        ),
+    ]
+    for old, new in replacements:
+        if old not in block:
+            raise SystemExit(f"block fix pattern missing: {old.splitlines()[0]}")
+        block = block.replace(old, new)
+    return block
+
+
+BLOCK = fix_block(load_block())
 
 
 def replace_once(text: str, old: str, new: str, label: str) -> str:
