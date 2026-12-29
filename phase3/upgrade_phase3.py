@@ -14,55 +14,7 @@ def load_block() -> str:
     return gzip.decompress(base64.b64decode(payload)).decode("utf-8")
 
 
-def fix_block(block: str) -> str:
-    """Compile fixes applied on top of the packaged block.
-
-    Kept here so the large base64 payload does not have to be regenerated
-    whenever a small borrow-checker fix is needed.
-    """
-    replacements = [
-        (
-            """fn batch_entries_mut(value: &mut Value) -> Option<&mut Vec<Value>> {
-    if let Some(items) = value.as_array_mut() {
-        return Some(items);
-    }
-    return value.get_mut("assets").and_then(Value::as_array_mut);
-}""",
-            """fn batch_entries_mut(value: &mut Value) -> Option<&mut Vec<Value>> {
-    match value {
-        Value::Array(items) => Some(items),
-        Value::Object(map) => map.get_mut("assets").and_then(Value::as_array_mut),
-        _ => None,
-    }
-}""",
-        ),
-        (
-            """            let ready = {
-                let guard = keys.lock().unwrap_or_else(|error| error.into_inner());
-                match &*guard {
-                    KeyState::Pending => None,
-                    KeyState::Failed => Some(None),
-                    KeyState::Ready(secrets) => Some(Some(secrets.clone())),
-                }
-            };""",
-            """            let ready: Option<Option<Tls13Secrets>> = {
-                let guard = keys.lock().unwrap_or_else(|error| error.into_inner());
-                match &*guard {
-                    KeyState::Pending => None,
-                    KeyState::Failed => Some(None),
-                    KeyState::Ready(secrets) => Some(Some(secrets.clone())),
-                }
-            };""",
-        ),
-    ]
-    for old, new in replacements:
-        if old not in block:
-            raise SystemExit(f"block fix pattern missing: {old.splitlines()[0]}")
-        block = block.replace(old, new)
-    return block
-
-
-BLOCK = fix_block(load_block())
+BLOCK = load_block()
 
 
 def replace_once(text: str, old: str, new: str, label: str) -> str:
@@ -221,9 +173,10 @@ use serde_json::{json, Value};""",
         }
     }
     println!(
-        "[rules] {} replacement(s), {} removal(s), auto_swap={}",
+        "[rules] {} replacement(s), {} removal(s), {} cdn rule(s), auto_swap={}",
         rules.replacements.len(),
         rules.removals.len(),
+        rules.cdn.len(),
         auto_swap
     );
     Config {
@@ -245,18 +198,21 @@ use serde_json::{json, Value};""",
         relay_server(upstream, client, cipher, server_keys, server_capture);
     });""",
         """    let shared_http = Arc::new(Mutex::new(ResponseQueue::default()));
-    let server_uses_http = host == "assetdelivery.roblox.com" && !config.rules.removals.is_empty();
+    let server_config = config.clone();
     let server_keys = shared_keys.clone();
     let server_capture = capture.clone();
     let server_shared = shared_http.clone();
     let server_host = host.clone();
     let server_thread = thread::spawn(move || {
+        let server_uses_http = server_host == "assetdelivery.roblox.com"
+            && (!server_config.rules.removals.is_empty() || !server_config.rules.cdn.is_empty());
         if server_uses_http {
             relay_server_active(
                 upstream,
                 client,
                 cipher,
                 server_host,
+                server_config.rules.clone(),
                 server_keys,
                 server_capture,
                 server_shared,
