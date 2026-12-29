@@ -3,11 +3,11 @@
 # Before running: VPN OFF, game accelerator ON, Roblox closed.
 set -u
 
-if [ ! -x /data/local/tmp/splice_probe ]; then
+if ! su -c 'test -x /data/local/tmp/splice_probe'; then
   echo "missing /data/local/tmp/splice_probe; run scripts/build.sh first"
   exit 1
 fi
-if [ ! -f /data/local/tmp/fl_rules.txt ]; then
+if ! su -c 'test -f /data/local/tmp/fl_rules.txt'; then
   echo "warning: /data/local/tmp/fl_rules.txt not found (no replacement rules will load)"
 fi
 
