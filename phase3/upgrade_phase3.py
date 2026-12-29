@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upgrade phase2/splice_probe.rs with Phase 3 rules: ID swaps, removals and cfg input."""
+"""Upgrade phase2/splice_probe.rs with Phase 3 rules: ID swaps, removals, cdn, local and cfg input."""
 
 from __future__ import annotations
 
@@ -173,10 +173,11 @@ use serde_json::{json, Value};""",
         }
     }
     println!(
-        "[rules] {} replacement(s), {} removal(s), {} cdn rule(s), auto_swap={}",
+        "[rules] {} replacement(s), {} removal(s), {} cdn rule(s), {} local rule(s), auto_swap={}",
         rules.replacements.len(),
         rules.removals.len(),
         rules.cdn.len(),
+        rules.locals.len(),
         auto_swap
     );
     Config {
@@ -204,8 +205,13 @@ use serde_json::{json, Value};""",
     let server_shared = shared_http.clone();
     let server_host = host.clone();
     let server_thread = thread::spawn(move || {
-        let server_uses_http = server_host == "assetdelivery.roblox.com"
-            && (!server_config.rules.removals.is_empty() || !server_config.rules.cdn.is_empty());
+        let server_is_cdn = server_host == "fts.rbxcdn.com"
+            || server_host == "contentdelivery.roblox.com";
+        let server_uses_http = (server_host == "assetdelivery.roblox.com"
+            && (!server_config.rules.removals.is_empty()
+                || !server_config.rules.cdn.is_empty()
+                || !server_config.rules.locals.is_empty()))
+            || (server_is_cdn && !server_config.rules.locals.is_empty());
         if server_uses_http {
             relay_server_active(
                 upstream,
@@ -278,7 +284,11 @@ use serde_json::{json, Value};""",
     capture: Arc<Mutex<Capture>>,
     shared: Arc<Mutex<ResponseQueue>>,
 ) {
-    if (!rules.is_empty() || auto_swap) && host == "assetdelivery.roblox.com" {
+    let is_cdn_host =
+        host == "fts.rbxcdn.com" || host == "contentdelivery.roblox.com";
+    if (host == "assetdelivery.roblox.com" && (!rules.is_empty() || auto_swap))
+        || (is_cdn_host && !rules.locals.is_empty())
+    {
         relay_client_active(
             client,
             upstream,
