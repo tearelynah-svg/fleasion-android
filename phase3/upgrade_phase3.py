@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Upgrade phase2/splice_probe.rs (transparent version) with Phase 3a request rewriting."""
+"""Upgrade phase2/splice_probe.rs with Phase 3 rules: ID swaps, removals and cfg input."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def replace_once(text: str, old: str, new: str, label: str) -> str:
 def main() -> None:
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).with_name("splice_probe.rs")
     text = target.read_text(encoding="utf-8")
-    if "fn relay_client_active" in text and '"--auto-swap"' in text:
+    if "fn relay_client_active" in text and '"--cfg"' in text:
         print("already upgraded:", target)
         return
     if "fn handle_transparent" not in text:
@@ -35,7 +35,7 @@ def main() -> None:
     text = replace_once(
         text,
         "use std::path::PathBuf;",
-        "use std::path::{Path, PathBuf};",
+        "use std::collections::VecDeque;\nuse std::path::{Path, PathBuf};",
         "std path",
     )
     text = replace_once(
@@ -57,7 +57,7 @@ use libfleasion::tls::{
     ClientHello, DecryptedRecord, HandshakeMessages, RecordCipher, ServerHello, TrafficKeys,
     CONTENT_ALERT, CONTENT_APPLICATION, CONTENT_HANDSHAKE, MAX_CIPHERTEXT, MAX_PLAINTEXT,
 };
-use serde_json::Value;""",
+use serde_json::{json, Value};""",
         "imports",
     )
     text = replace_once(
@@ -73,7 +73,7 @@ use serde_json::Value;""",
     hosts: Vec<String>,
     out_dir: PathBuf,
     transparent: bool,
-    replacements: Vec<(u64, u64)>,
+    rules: RuleSet,
     auto_swap: bool,
 }""",
         "Config",
@@ -85,9 +85,11 @@ use serde_json::Value;""",
     let mut args = std::env::args().skip(1);""",
         """    let mut out_dir = PathBuf::from("/data/local/tmp/fl_splice");
     let mut transparent = false;
-    let mut replacements: Vec<(u64, u64)> = Vec::new();
-    let mut auto_swap = false;
+    let mut cli_replacements: Vec<(u64, u64)> = Vec::new();
+    let mut cli_removals: Vec<u64> = Vec::new();
+    let mut cfg_file: Option<PathBuf> = None;
     let mut rules_file: Option<PathBuf> = None;
+    let mut auto_swap = false;
     let mut args = std::env::args().skip(1);""",
         "parse vars",
     )
@@ -104,13 +106,25 @@ use serde_json::Value;""",
                 if let Some(value) = args.next() {
                     if let Some((old, new)) = value.split_once(':') {
                         if let (Ok(old), Ok(new)) = (old.parse::<u64>(), new.parse::<u64>()) {
-                            replacements.push((old, new));
+                            cli_replacements.push((old, new));
                         }
+                    }
+                }
+            }
+            "--remove" => {
+                if let Some(value) = args.next() {
+                    if let Ok(old) = value.parse::<u64>() {
+                        cli_removals.push(old);
                     }
                 }
             }
             "--auto-swap" => {
                 auto_swap = true;
+            }
+            "--cfg" => {
+                if let Some(value) = args.next() {
+                    cfg_file = Some(PathBuf::from(value));
+                }
             }
             "--rules" => {
                 if let Some(value) = args.next() {
@@ -129,8 +143,23 @@ use serde_json::Value;""",
         transparent,
     }
 }""",
-        """    if rules_file.is_none() && Path::new("/data/local/tmp/fl_rules.txt").exists() {
-        rules_file = Some(PathBuf::from("/data/local/tmp/fl_rules.txt"));
+        """    if cfg_file.is_none() && rules_file.is_none() {
+        if Path::new("/data/local/tmp/fl_cfg.json").exists() {
+            cfg_file = Some(PathBuf::from("/data/local/tmp/fl_cfg.json"));
+        } else if Path::new("/data/local/tmp/fl_rules.txt").exists() {
+            rules_file = Some(PathBuf::from("/data/local/tmp/fl_rules.txt"));
+        }
+    }
+    let mut rules = RuleSet::default();
+    for (old, new) in cli_replacements {
+        rules.set_replace(old, new);
+    }
+    for old in cli_removals {
+        rules.set_remove(old);
+    }
+    if let Some(path) = &cfg_file {
+        let cfg_rules = load_cfg_file(path);
+        rules.merge(cfg_rules);
     }
     if let Some(path) = &rules_file {
         let file_rules = load_rules_file(path);
@@ -139,11 +168,14 @@ use serde_json::Value;""",
             file_rules.len(),
             path.display()
         );
-        replacements.extend(file_rules);
+        for (old, new) in file_rules {
+            rules.set_replace(old, new);
+        }
     }
     println!(
-        "[rules] {} rule(s), auto_swap={}",
-        replacements.len(),
+        "[rules] {} replacement(s), {} removal(s), auto_swap={}",
+        rules.replacements.len(),
+        rules.removals.len(),
         auto_swap
     );
     Config {
@@ -151,11 +183,41 @@ use serde_json::Value;""",
         hosts,
         out_dir,
         transparent,
-        replacements,
+        rules,
         auto_swap,
     }
 }""",
         "Config construction",
+    )
+    text = replace_once(
+        text,
+        """    let server_keys = shared_keys.clone();
+    let server_capture = capture.clone();
+    let server_thread = thread::spawn(move || {
+        relay_server(upstream, client, cipher, server_keys, server_capture);
+    });""",
+        """    let shared_http = Arc::new(Mutex::new(ResponseQueue::default()));
+    let server_uses_http = host == "assetdelivery.roblox.com" && !config.rules.removals.is_empty();
+    let server_keys = shared_keys.clone();
+    let server_capture = capture.clone();
+    let server_shared = shared_http.clone();
+    let server_host = host.clone();
+    let server_thread = thread::spawn(move || {
+        if server_uses_http {
+            relay_server_active(
+                upstream,
+                client,
+                cipher,
+                server_host,
+                server_keys,
+                server_capture,
+                server_shared,
+            );
+        } else {
+            relay_server(upstream, client, cipher, server_keys, server_capture);
+        }
+    });""",
+        "server thread",
     )
     text = replace_once(
         text,
@@ -173,8 +235,9 @@ use serde_json::Value;""",
         """    let client_keys = shared_keys.clone();
     let client_capture = capture.clone();
     let client_host = host.clone();
-    let client_rules = config.replacements.clone();
+    let client_rules = config.rules.clone();
     let client_auto_swap = config.auto_swap;
+    let client_shared = shared_http.clone();
     let client_thread = thread::spawn(move || {
         relay_client(
             client_reader,
@@ -185,6 +248,7 @@ use serde_json::Value;""",
             client_auto_swap,
             client_keys,
             client_capture,
+            client_shared,
         );
     });""",
         "client thread",
@@ -204,13 +268,24 @@ use serde_json::Value;""",
     mut upstream: TcpStream,
     cipher: u16,
     host: String,
-    rules: Vec<(u64, u64)>,
+    rules: RuleSet,
     auto_swap: bool,
     keys: SharedKeys,
     capture: Arc<Mutex<Capture>>,
+    shared: Arc<Mutex<ResponseQueue>>,
 ) {
     if (!rules.is_empty() || auto_swap) && host == "assetdelivery.roblox.com" {
-        relay_client_active(client, upstream, cipher, host, rules, auto_swap, keys, capture);
+        relay_client_active(
+            client,
+            upstream,
+            cipher,
+            host,
+            rules,
+            auto_swap,
+            keys,
+            capture,
+            shared,
+        );
         return;
     }
     let mut state: Option<DecryptState> = None;""",
