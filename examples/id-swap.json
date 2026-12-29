@@ -1,0 +1,13 @@
+{
+  "replacement_rules": [
+    {
+      "name": "t knife to bayonet replace",
+      "replace_ids": [
+        112252457822091
+      ],
+      "mode": "id",
+      "enabled": true,
+      "with_id": 102494180582003
+    }
+  ]
+}

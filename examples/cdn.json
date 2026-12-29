@@ -1,0 +1,13 @@
+{
+  "replacement_rules": [
+    {
+      "name": "remote model",
+      "replace_ids": [
+        116516415380887
+      ],
+      "mode": "cdn",
+      "enabled": true,
+      "cdn_url": "https://example.com/model.obj"
+    }
+  ]
+}

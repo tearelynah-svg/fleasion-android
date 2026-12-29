@@ -1,16 +1,10 @@
-# Fleasion Android 资产 ID 替换规则
-# 每行一条：OLD_ID:NEW_ID（也支持空格或箭头：OLD_ID NEW_ID / OLD_ID -> NEW_ID）
+# Fleasion Android 旧格式规则文件示例（兼容保留）
+# 每行一条 ID 互换：OLD_ID:NEW_ID（也支持空格或 ->）
 # 注释用 # 开头。
-# 默认规则文件：/data/local/tmp/fl_rules.txt（代理启动时读取；也可用 --rules PATH 指定）
-# 修改规则后需要重启 splice_probe。
+# 默认路径：/data/local/tmp/fl_rules.txt（代理启动时读取；可用 --rules PATH 指定）
+# 注意：如果 /data/local/tmp/fl_cfg.json（官方 Fleasion cfg）存在，会优先使用 cfg。
+# 移除、cdn、local 规则请使用官方 cfg（见 examples/ 和 phase3/README.md）。
+# 修改规则后需要重启 splice_probe，无需重新编译。
 #
-# 常见 Roblox 默认 R15 动画 ID（不同客户端版本可能变化，仅供参考）：
-#   Idle: 507766666 / 507766951 / 507766388
-#   Walk: 507777826   Run: 507767714   Jump: 507765000
-#   Fall: 507767968   Climb: 507765644   Swim: 507784897   SwimIdle: 507785072
-#
-# 示例：主 Idle 换成 Idle2（待机姿势变化）
-# 507766388:507766951
-#
-# 示例：Idle 换成 Jump（待机时播放跳跃动作，仅用于验证）
-# 507766388:507765000
+# 示例：默认 R15 动作 -> Zombie 动作（仅示例，请替换成自己确认过的同类型资产 ID）
+# 507766388:885545458

@@ -1,0 +1,12 @@
+{
+  "replacement_rules": [
+    {
+      "name": "remove sleeves",
+      "replace_ids": [
+        137678918346941
+      ],
+      "mode": "id",
+      "enabled": true
+    }
+  ]
+}

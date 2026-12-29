@@ -1,0 +1,13 @@
+{
+  "replacement_rules": [
+    {
+      "name": "local model",
+      "replace_ids": [
+        116516415380887
+      ],
+      "mode": "local",
+      "enabled": true,
+      "local_path": "/storage/emulated/0/Download/model.obj"
+    }
+  ]
+}
