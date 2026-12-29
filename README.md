@@ -1,9 +1,17 @@
 # Fleasion Android（非官方 root 移植）
 
+[English](README.en.md) | **中文**
+
 在 root 的 Android 手机上复刻 [Fleasion](https://github.com/fleasion/Fleasion) 的 Roblox 资产替换能力：本地 TLS 1.3 splice 代理拦截 Roblox 的 HTTPS 资产请求并改写，客户端照常走游戏加速器（不占用 VPN 槽）。
 
 > 非 Fleasion 官方项目。本仓库基于并链接 fleasion/Fleasion（GPL-3.0），按 GPL-3.0 发布，完整许可证见 `LICENSE`，声明见 `NOTICE.md`。
 > Roblox 不允许本地资产替换；使用风险自负，可能被封号。建议小号测试。
+
+## 效果截图
+
+![AK-47 贴图替换效果](docs/screenshots/ak47-skin.jpg)
+
+![刀模型替换效果](docs/screenshots/knife-model.jpg)
 
 ## 已验证能力
 
@@ -163,6 +171,8 @@ bash ~/fleasion-android/scripts/stop.sh
 - `phase3/upgrade_phase3.py` + `phase3/phase3_block.rs.gz.b64`：资产改写、移除、cdn、local 与 cfg 解析（压缩源码块，构建脚本解压并插入）
 - `phase3/README.md`、`phase3/rules.example.txt`：Phase 3 说明与旧格式规则示例
 - `examples/`：官方 cfg 示例（ID 互换、移除、cdn、local）
+- `docs/screenshots/`：真机替换效果截图
+- `README.en.md`：English README
 - `scripts/build.sh`：Termux 一键构建并复制到 `/data/local/tmp/splice_probe`
 - `scripts/start.sh` / `stop.sh`：启动/清理路由与代理
 - `scripts/diag.sh`：抓包与缓存诊断
