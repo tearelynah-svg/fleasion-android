@@ -79,7 +79,7 @@ fn main() {
     };
 
     let stop = StopToken::new();
-    let mut lookup = Lookup::new(&Target::AnyTls13, &stop);
+    let mut lookup = Lookup::new(Target::AnyTls13, &stop);
     if let Some(threads) = NonZeroUsize::new(4) {
         lookup = lookup.with_threads(threads);
     }
