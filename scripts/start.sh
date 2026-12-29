@@ -7,8 +7,8 @@ if ! su -c 'test -x /data/local/tmp/splice_probe'; then
   echo "missing /data/local/tmp/splice_probe; run scripts/build.sh first"
   exit 1
 fi
-if ! su -c 'test -f /data/local/tmp/fl_rules.txt'; then
-  echo "warning: /data/local/tmp/fl_rules.txt not found (no replacement rules will load)"
+if ! su -c 'test -f /data/local/tmp/fl_cfg.json || test -f /data/local/tmp/fl_rules.txt'; then
+  echo "warning: neither /data/local/tmp/fl_cfg.json nor /data/local/tmp/fl_rules.txt found (no rules will load)"
 fi
 
 echo "1/4 clear system http proxy"
