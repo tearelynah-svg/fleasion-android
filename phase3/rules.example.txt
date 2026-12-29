@@ -1,0 +1,8 @@
+# Fleasion Android 资产 ID 替换规则
+# 每行一条：OLD_ID:NEW_ID（也支持空格或箭头：OLD_ID NEW_ID / OLD_ID -> NEW_ID）
+# 注释用 # 开头。
+# 默认规则文件：/data/local/tmp/fl_rules.txt（代理启动时读取；也可用 --rules PATH 指定）
+# 修改规则后需要重启 splice_probe。
+#
+# 示例：把默认动画 run 换成 jump（仅示例，请替换成自己确认过的同类型资产 ID）
+# 507766388:507766951

@@ -34,6 +34,12 @@ def main() -> None:
 
     text = replace_once(
         text,
+        "use std::path::PathBuf;",
+        "use std::path::{Path, PathBuf};",
+        "std path",
+    )
+    text = replace_once(
+        text,
         """use libfleasion::keyscan::{
     AndroidScanner, Lookup, ProcMemory, Secrets, StopToken, Target, procfs,
 };
@@ -81,6 +87,7 @@ use serde_json::Value;""",
     let mut transparent = false;
     let mut replacements: Vec<(u64, u64)> = Vec::new();
     let mut auto_swap = false;
+    let mut rules_file: Option<PathBuf> = None;
     let mut args = std::env::args().skip(1);""",
         "parse vars",
     )
@@ -105,6 +112,11 @@ use serde_json::Value;""",
             "--auto-swap" => {
                 auto_swap = true;
             }
+            "--rules" => {
+                if let Some(value) = args.next() {
+                    rules_file = Some(PathBuf::from(value));
+                }
+            }
             other => {""",
         "parse replace",
     )
@@ -117,7 +129,24 @@ use serde_json::Value;""",
         transparent,
     }
 }""",
-        """    Config {
+        """    if rules_file.is_none() && Path::new("/data/local/tmp/fl_rules.txt").exists() {
+        rules_file = Some(PathBuf::from("/data/local/tmp/fl_rules.txt"));
+    }
+    if let Some(path) = &rules_file {
+        let file_rules = load_rules_file(path);
+        println!(
+            "[rules] loaded {} rule(s) from {}",
+            file_rules.len(),
+            path.display()
+        );
+        replacements.extend(file_rules);
+    }
+    println!(
+        "[rules] {} rule(s), auto_swap={}",
+        replacements.len(),
+        auto_swap
+    );
+    Config {
         port,
         hosts,
         out_dir,
