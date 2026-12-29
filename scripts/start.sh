@@ -25,8 +25,14 @@ echo "    Roblox UID = $RUID"
 echo "3/4 install ip rule + iptables"
 su -c "iptables -t nat -D OUTPUT -m owner --uid-owner $RUID -p tcp --dport 443 -j REDIRECT --to-ports 8899" 2>/dev/null
 su -c 'ip rule del priority 10000' 2>/dev/null
-if ! su -c 'ip rule add uidrange 0-0 lookup tun0 priority 10000'; then
-  echo "ip rule add failed: is the game accelerator running (tun0)?"
+TUN=$(su -c 'ip link' | grep -o 'tun[0-9]*' | head -n1)
+if [ -z "$TUN" ]; then
+  echo "no tun interface found: turn on the game accelerator (VPN off) first"
+  exit 1
+fi
+echo "    tunnel interface = $TUN"
+if ! su -c "ip rule add uidrange 0-0 lookup $TUN priority 10000"; then
+  echo "ip rule add failed (table $TUN)"
   exit 1
 fi
 if ! su -c "iptables -t nat -A OUTPUT -m owner --uid-owner $RUID -p tcp --dport 443 -j REDIRECT --to-ports 8899"; then
