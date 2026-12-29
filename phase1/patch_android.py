@@ -41,9 +41,16 @@ def main() -> None:
 
     bin_dir = lib / "src/bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(Path(__file__).resolve().parent / "scan_android.rs", bin_dir / "scan_android.rs")
-    print(f"installed {bin_dir / 'scan_android.rs'}")
-    print(f"next: cd {lib} && cargo build --release --bin scan_android")
+    repo_root = Path(__file__).resolve().parent.parent
+    bins = [
+        (repo_root / "phase1" / "scan_android.rs", bin_dir / "scan_android.rs"),
+        (repo_root / "phase2" / "splice_probe.rs", bin_dir / "splice_probe.rs"),
+    ]
+    for source, target in bins:
+        if source.is_file():
+            shutil.copy2(source, target)
+            print(f"installed {target}")
+    print(f"next: cd {lib} && cargo build --release --bin scan_android --bin splice_probe")
 
 
 if __name__ == "__main__":

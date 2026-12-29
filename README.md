@@ -7,8 +7,8 @@
 
 ## 当前进度
 
-- **Phase 1（进行中）**：验证 root 下能否用 Fleasion 的 `libfleasion` keyscan 扫描 `com.roblox.client` 进程，从 `libroblox`/OpenSSL 内存里恢复 TLS 1.3 会话密钥。
-- Phase 2：本地 TLS splice 透明代理 + iptables 重定向 Roblox 443 流量。
+- **Phase 1（已完成）**：在 Redmi K80（Android 17 / SukiSU）上用 `libfleasion` keyscan 扫描 `com.roblox.client`，真机 Roblox 进程 0.10s 扫到 8 条 TLS 1.3 连接密钥。
+- **Phase 2（进行中）**：本地显式 CONNECT 代理 + TLS splice；Roblox 走 Android 系统 HTTP 代理（已验证 `CONNECT host:443`），无需 iptables。
 - Phase 3：assetdelivery 响应改写（资产 ID 互换/重定向/本地文件替换，复用 Fleasion 的格式转换）。
 - Phase 4：Android 端 UI / 规则管理 / 打包。
 
@@ -16,7 +16,9 @@
 
 - `phase1/patch_android.py`：给 Fleasion 源码打 Android 编译补丁
 - `phase1/scan_android.rs`：密钥扫描探测程序（会被复制到 `libfleasion/src/bin/`）
-- `phase1/README.md`：Termux 编译与运行步骤
+- `phase1/README.md`：Phase 1 Termux 编译与运行步骤
+- `phase2/splice_probe.rs`：Phase 2a 被动 TLS splice 解密探测代理
+- `phase2/README.md`：Phase 2a 运行步骤
 
 ## 目标设备
 
