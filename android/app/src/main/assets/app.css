@@ -113,3 +113,8 @@ pre.log { margin: 0; min-height: 210px; max-height: 46vh; overflow-y: auto; whit
 .dialog-btns { display: flex; justify-content: flex-end; gap: 7px; margin-top: 10px; }
 .dialog-btns .btn { flex: none; padding: 9px 16px; }
 .toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: rgba(15, 23, 42, .95); border: 1px solid #334155; color: #e5e7eb; padding: 9px 15px; border-radius: 20px; font-size: 12px; z-index: 80; max-width: 86vw; text-align: center; }
+
+.mirror-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.mirror-head .t { font-size: 12.5px; font-weight: 600; }
+.mirror-head .s { font-size: 10.5px; color: #7d8798; margin-top: 3px; }
+.mirror-field { margin-top: 4px; }

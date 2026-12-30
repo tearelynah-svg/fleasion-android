@@ -25,6 +25,7 @@ public final class ProxyManager {
     public static final String BIN = TMP + "/splice_probe";
     public static final String CFG = TMP + "/fl_cfg.json";
     public static final String FFLAGS = TMP + "/fl_fflags.json";
+    public static final String MIRROR = TMP + "/fl_mirror.json";
     private static volatile Process proxyProcess;
     private static volatile String lastTun = "";
 
@@ -151,6 +152,14 @@ public final class ProxyManager {
         if (fflagsFile.isFile()) {
             Shell.run("cp '" + fflagsFile.getAbsolutePath() + "' " + FFLAGS
                     + " && chmod 644 " + FFLAGS);
+        }
+
+        File mirrorFile = new File(context.getFilesDir(), "mirror.json");
+        if (mirrorFile.isFile()) {
+            Shell.run("cp '" + mirrorFile.getAbsolutePath() + "' " + MIRROR
+                    + " && chmod 644 " + MIRROR);
+        } else {
+            Shell.run("rm -f " + MIRROR);
         }
 
         Shell.run("settings put global http_proxy :0");

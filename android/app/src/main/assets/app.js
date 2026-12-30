@@ -31,6 +31,7 @@
   var selectedRule = -1;
   var formMode = 'id';
   var fflags = { enabled: false, flags: {} };
+  var mirror = { enabled: true, prefix: 'https://gh-proxy.com/' };
   var lastLog = null;
   var toastTimer = 0;
   var modalOk = null;
@@ -439,6 +440,23 @@
     bridge.saveFflags(JSON.stringify({ enabled: !!fflags.enabled, flags: fflags.flags }));
   }
 
+  function normalizeMirror(raw) {
+    var out = { enabled: true, prefix: 'https://gh-proxy.com/' };
+    if (!raw || typeof raw !== 'object') return out;
+    out.enabled = raw.enabled !== false;
+    if (typeof raw.prefix === 'string') out.prefix = raw.prefix.trim();
+    return out;
+  }
+
+  function renderMirror() {
+    $('mirrorEnabled').checked = !!mirror.enabled;
+    $('mirrorPrefix').value = mirror.prefix || '';
+  }
+
+  function saveMirror() {
+    bridge.saveMirror(JSON.stringify({ enabled: !!mirror.enabled, prefix: mirror.prefix || '' }));
+  }
+
   function switchTab(name) {
     var tabs = document.querySelectorAll('.tab');
     for (var i = 0; i < tabs.length; i++) {
@@ -720,6 +738,31 @@
         }
       });
     });
+
+    $('mirrorEnabled').addEventListener('change', function () {
+      mirror.enabled = $('mirrorEnabled').checked;
+      saveMirror();
+      toast(mirror.enabled ? '已启用 CDN 镜像（重启代理生效）' : '已关闭 CDN 镜像（重启代理生效）');
+    });
+    var mirrorPresets = document.querySelectorAll('[data-mirror]');
+    for (var mi = 0; mi < mirrorPresets.length; mi++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          mirror.prefix = btn.getAttribute('data-mirror');
+          $('mirrorPrefix').value = mirror.prefix;
+          saveMirror();
+          toast('已保存镜像地址（重启代理生效）');
+        });
+      })(mirrorPresets[mi]);
+    }
+    $('btnSaveMirror').addEventListener('click', function () {
+      mirror.enabled = $('mirrorEnabled').checked;
+      mirror.prefix = $('mirrorPrefix').value.trim();
+      if (!mirror.prefix) { toast('请填写镜像地址'); return; }
+      saveMirror();
+      renderMirror();
+      toast('镜像设置已保存（重启代理生效）');
+    });
   }
 
   function init() {
@@ -742,6 +785,8 @@
     loadProfile(name, true);
     fflags = normalizeFflags(s.fflags);
     renderFflags();
+    mirror = normalizeMirror(s.mirror);
+    renderMirror();
     updateRunTab();
     setInterval(poll, 800);
   }

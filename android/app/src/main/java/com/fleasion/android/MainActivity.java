@@ -116,6 +116,34 @@ public class MainActivity extends Activity {
             }
         }
 
+        private JSONObject readMirror() {
+            try {
+                File file = new File(getFilesDir(), "mirror.json");
+                if (!file.isFile()) {
+                    JSONObject init = new JSONObject();
+                    init.put("enabled", true);
+                    init.put("prefix", "https://gh-proxy.com/");
+                    ProxyManager.writeText(file, init.toString());
+                    return init;
+                }
+                String text = ProxyManager.readText(file);
+                if (text == null) throw new Exception("read failed");
+                JSONObject parsed = new JSONObject(text);
+                if (!parsed.has("enabled")) parsed.put("enabled", true);
+                if (!parsed.has("prefix")) parsed.put("prefix", "https://gh-proxy.com/");
+                return parsed;
+            } catch (Exception error) {
+                try {
+                    JSONObject init = new JSONObject();
+                    init.put("enabled", true);
+                    init.put("prefix", "https://gh-proxy.com/");
+                    return init;
+                } catch (Exception ignored) {
+                    return new JSONObject();
+                }
+            }
+        }
+
         @JavascriptInterface
         public String getState() {
             try {
@@ -133,6 +161,7 @@ public class MainActivity extends Activity {
                 state.put("selected", getSharedPreferences("fleasion", MODE_PRIVATE)
                         .getString("selected", ""));
                 state.put("fflags", readFflags());
+                state.put("mirror", readMirror());
                 return state.toString();
             } catch (Exception error) {
                 return "{}";
@@ -172,6 +201,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean saveFflags(String json) {
             return ProxyManager.writeText(new File(getFilesDir(), "fflags.json"), json);
+        }
+
+        @JavascriptInterface
+        public boolean saveMirror(String json) {
+            return ProxyManager.writeText(new File(getFilesDir(), "mirror.json"), json);
         }
 
         @JavascriptInterface

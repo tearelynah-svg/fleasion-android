@@ -9,7 +9,7 @@
 <body>
 <div class="app">
   <header class="appbar">
-    <div class="title-row"><h1>fleasion-yurt</h1><span class="ver">1.1</span></div>
+    <div class="title-row"><h1>fleasion-yurt</h1><span class="ver">1.2</span></div>
     <div class="tag">root 透明代理 · 官方 cfg 兼容</div>
     <nav class="tabs">
       <button class="tab active" data-tab="rules">规则</button>
@@ -108,8 +108,23 @@
 
     <section id="tab-settings" class="panel">
       <div class="card">
+        <div class="card-title">CDN 镜像</div>
+        <div class="mirror-head">
+          <div><div class="t">改写 CDN 规则里的 GitHub 链接</div><div class="s">只替换 raw.githubusercontent.com / github.com 开头的 cdn_url</div></div>
+          <label class="switch"><input type="checkbox" id="mirrorEnabled"><span></span></label>
+        </div>
+        <div class="field mirror-field"><label>镜像地址</label><input id="mirrorPrefix" placeholder="https://gh-proxy.com/"></div>
+        <div class="chips">
+          <button class="btn" data-mirror="https://gh-proxy.com/">gh-proxy</button>
+          <button class="btn" data-mirror="https://ghfast.top/">ghfast</button>
+          <button class="btn" data-mirror="https://ghproxy.net/">ghproxy</button>
+        </div>
+        <div class="chips"><button class="btn primary" id="btnSaveMirror">保存镜像设置</button></div>
+        <div class="note">前缀模式：改写后的地址 = 镜像地址 + 原链接；模板模式：在镜像地址里写 {url}，例如 https://gh-proxy.com/{url}。镜像站可能失效，可以换成别的；修改后重启代理生效。</div>
+      </div>
+      <div class="card">
         <div class="card-title">关于</div>
-        <div class="aboutline">fleasion-yurt 1.1（Fleasion Android 非官方 root 移植）</div>
+        <div class="aboutline">fleasion-yurt 1.2（Fleasion Android 非官方 root 移植）</div>
         <div class="aboutline muted">本地 TLS splice 代理 · 官方 Fleasion cfg 兼容 · GPL-3.0</div>
       </div>
       <div class="card">

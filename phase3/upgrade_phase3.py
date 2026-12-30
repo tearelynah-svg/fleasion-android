@@ -176,6 +176,13 @@ use serde_json::{json, Value};""",
             rules.set_replace(old, new);
         }
     }
+    let (cdn_mirror_enabled, cdn_mirror) = load_mirror_file(Path::new("/data/local/tmp/fl_mirror.json"));
+    rules.cdn_mirror_enabled = cdn_mirror_enabled;
+    rules.cdn_mirror = cdn_mirror;
+    println!(
+        "[mirror] enabled={} prefix={}",
+        rules.cdn_mirror_enabled, rules.cdn_mirror
+    );
     let (fflags_enabled, fflags) = load_fflags_file(Path::new("/data/local/tmp/fl_fflags.json"));
     rules.fflags_enabled = fflags_enabled;
     rules.fflags = fflags;
