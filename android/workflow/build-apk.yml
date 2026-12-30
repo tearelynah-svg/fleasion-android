@@ -43,6 +43,11 @@ jobs:
           echo "LINKER=$LINKER"
           test -x "$LINKER"
 
+          export ANDROID_NDK_HOME="$NDK_DIR"
+          export ANDROID_NDK_ROOT="$NDK_DIR"
+          export CC_aarch64_linux_android="$LINKER"
+          export AR_aarch64_linux_android="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+
           cd Fleasion/libfleasion
           CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LINKER" cargo build --release --target aarch64-linux-android --bin splice_probe
           mkdir -p ../../fleasion-android/android/app/src/main/assets
