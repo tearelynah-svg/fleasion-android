@@ -30,25 +30,31 @@ public class ProxyService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_STOP.equals(action)) {
-            new Thread(() -> {
-                ProxyManager.stop(ProxyService.this);
-                stopForegroundCompat();
-                stopSelf();
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    ProxyManager.stop(ProxyService.this);
+                    stopForegroundCompat();
+                    stopSelf();
+                }
             }).start();
             return START_NOT_STICKY;
         }
         if (ACTION_START.equals(action)) {
             final String cfg = intent.getStringExtra(EXTRA_CFG);
             startForegroundCompat("正在启动代理…");
-            new Thread(() -> {
-                String error = ProxyManager.start(ProxyService.this, cfg);
-                if (error != null) {
-                    ProxyState.log("[app] " + error);
-                    ProxyState.setStatus(error);
-                    stopForegroundCompat();
-                    stopSelf();
-                } else {
-                    updateNotification("代理运行中");
+            new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    String error = ProxyManager.start(ProxyService.this, cfg);
+                    if (error != null) {
+                        ProxyState.log("[app] " + error);
+                        ProxyState.setStatus(error);
+                        stopForegroundCompat();
+                        stopSelf();
+                    } else {
+                        updateNotification("代理运行中");
+                    }
                 }
             }).start();
         }
