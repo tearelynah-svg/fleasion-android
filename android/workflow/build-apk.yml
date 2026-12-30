@@ -70,7 +70,7 @@ jobs:
           cd fleasion-android/android
           mkdir -p build/classes build/dex
           mkdir -p app/src/main/res/mipmap-xxxhdpi
-          base64 -d app/src/main/icon.b64 > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          cat app/src/main/icon*.b64 | base64 -d > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
           "$AAPT2" compile --dir app/src/main/res -o build/res.zip
           "$AAPT2" link -o build/base.apk \
             --manifest app/src/main/AndroidManifest.xml \
