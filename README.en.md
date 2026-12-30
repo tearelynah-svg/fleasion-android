@@ -7,12 +7,6 @@ An unofficial Android port of [Fleasion](https://github.com/fleasion/Fleasion): 
 > This is not an official Fleasion project. It is based on and links against fleasion/Fleasion (GPL-3.0) and is released under GPL-3.0; see `LICENSE` and `NOTICE.md`.
 > Roblox does not allow local asset replacement. Use at your own risk; local asset replacement may violate Roblox's Terms of Use and lead to account bans. Test with an alt account.
 
-## Screenshots
-
-![AK-47 skin replacement](docs/screenshots/ak47-skin.jpg)
-
-![Knife model replacement](docs/screenshots/knife-model.jpg)
-
 ## Verified capabilities
 
 Test device: Redmi K80 (arm64), PixelOS Android 17, SukiSU (KernelSU) root, Termux; Roblox package `com.roblox.client`.
@@ -171,7 +165,6 @@ bash ~/fleasion-android/scripts/stop.sh
 - `phase3/upgrade_phase3.py` + `phase3/phase3_block.rs.gz.b64`: asset rewriting, removals, cdn, local and cfg parser (compressed source block expanded and inserted by the build script)
 - `phase3/README.md`, `phase3/rules.example.txt`: Phase 3 documentation and legacy rules example
 - `examples/`: official cfg examples (ID swap, removal, cdn, local)
-- `docs/screenshots/`: real device screenshots
 - `scripts/build.sh`: Termux one-click build and copy to `/data/local/tmp/splice_probe`
 - `scripts/start.sh` / `stop.sh`: start/stop routing and proxy
 - `scripts/diag.sh`: capture and cache diagnostics
