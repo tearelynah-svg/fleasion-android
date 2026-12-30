@@ -69,10 +69,14 @@ jobs:
 
           cd fleasion-android/android
           mkdir -p build/classes build/dex
+          mkdir -p app/src/main/res/mipmap-xxxhdpi
+          base64 -d app/src/main/icon.b64 > app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+          "$AAPT2" compile --dir app/src/main/res -o build/res.zip
           "$AAPT2" link -o build/base.apk \
             --manifest app/src/main/AndroidManifest.xml \
             -I "$PLATFORM/android.jar" \
-            -A app/src/main/assets
+            -A app/src/main/assets \
+            -R build/res.zip
           javac -encoding UTF-8 -source 8 -target 8 \
             -bootclasspath "$PLATFORM/android.jar" \
             -d build/classes $(find app/src/main/java -name '*.java')
