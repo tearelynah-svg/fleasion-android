@@ -106,7 +106,7 @@ public final class ProxyManager {
     public static synchronized String start(Context context, String cfgName) {
         stopInternal(context, false);
         ProxyState.clearLog();
-        ProxyState.log("[app] 正在启动 Fleasion Android ...");
+        ProxyState.log("[app] 正在启动 fleasion-yurt ...");
         boolean root = Shell.available();
         ProxyState.setRootOk(root);
         if (!root) {
