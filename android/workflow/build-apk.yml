@@ -1,0 +1,89 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fleasion-android
+        uses: actions/checkout@v4
+        with:
+          path: fleasion-android
+
+      - name: Checkout Fleasion
+        uses: actions/checkout@v4
+        with:
+          repository: fleasion/Fleasion
+          path: Fleasion
+
+      - name: Build splice_probe for Android arm64
+        run: |
+          set -e
+          python3 fleasion-android/phase1/patch_android.py Fleasion
+          python3 fleasion-android/phase2/upgrade_transparent.py Fleasion/libfleasion/src/bin/splice_probe.rs
+          python3 fleasion-android/phase3/upgrade_phase3.py Fleasion/libfleasion/src/bin/splice_probe.rs
+
+          rustup target add aarch64-linux-android
+          ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_SDK=$ANDROID_SDK"
+          NDK_DIR="$(ls -d "$ANDROID_SDK"/ndk/* 2>/dev/null | sort -V | tail -n1 || true)"
+          if [ -z "$NDK_DIR" ]; then
+            SDKMANAGER="$(find "$ANDROID_SDK/cmdline-tools" -name sdkmanager 2>/dev/null | head -n1)"
+            yes | "$SDKMANAGER" "ndk;27.0.12077973" >/dev/null
+            NDK_DIR="$ANDROID_SDK/ndk/27.0.12077973"
+          fi
+          LINKER="$NDK_DIR/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          echo "LINKER=$LINKER"
+          test -x "$LINKER"
+
+          cd Fleasion/libfleasion
+          CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$LINKER" cargo build --release --target aarch64-linux-android --bin splice_probe
+          mkdir -p ../../fleasion-android/android/app/src/main/assets
+          cp target/aarch64-linux-android/release/splice_probe ../../fleasion-android/android/app/src/main/assets/splice_probe
+          ls -l ../../fleasion-android/android/app/src/main/assets/splice_probe
+
+      - name: Build APK
+        run: |
+          set -e
+          ANDROID_SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          PLATFORM="$(ls -d "$ANDROID_SDK"/platforms/android-* | sort -V | tail -n1)"
+          BUILD_TOOLS="$(ls -d "$ANDROID_SDK"/build-tools/* | sort -V | tail -n1)"
+          echo "PLATFORM=$PLATFORM"
+          echo "BUILD_TOOLS=$BUILD_TOOLS"
+          AAPT2="$BUILD_TOOLS/aapt2"
+          D8="$BUILD_TOOLS/d8"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+
+          cd fleasion-android/android
+          mkdir -p build/classes build/dex
+          "$AAPT2" link -o build/base.apk \
+            --manifest app/src/main/AndroidManifest.xml \
+            -I "$PLATFORM/android.jar" \
+            -A app/src/main/assets
+          javac -encoding UTF-8 -source 8 -target 8 \
+            -bootclasspath "$PLATFORM/android.jar" \
+            -d build/classes $(find app/src/main/java -name '*.java')
+          "$D8" --lib "$PLATFORM/android.jar" --min-api 26 --output build/dex $(find build/classes -name '*.class')
+          (cd build && zip -q -j base.apk dex/classes.dex)
+          "$ZIPALIGN" -f 4 build/base.apk build/aligned.apk
+          keytool -genkeypair -keystore build/debug.keystore -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" \
+            -keyalg RSA -keysize 2048 -validity 10000
+          "$APKSIGNER" sign --ks build/debug.keystore --ks-pass pass:android --key-pass pass:android \
+            --out build/FleasionAndroid.apk build/aligned.apk
+          "$APKSIGNER" verify --verbose build/FleasionAndroid.apk | head -20
+          ls -l build/FleasionAndroid.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: FleasionAndroid-apk
+          path: fleasion-android/android/build/FleasionAndroid.apk
