@@ -2,6 +2,9 @@
 
 [中文](README.md) | **English**
 
+> This project was built by DSH Coding; all credit goes to it. I only provided the token.
+> Author QQ: 3610786996
+
 An unofficial Android port of [Fleasion](https://github.com/fleasion/Fleasion): a local TLS 1.3 splice proxy that intercepts and rewrites Roblox HTTPS asset requests on a rooted Android phone, while Roblox keeps using the game accelerator (no extra VPN slot).
 
 > This is not an official Fleasion project. It is based on and links against fleasion/Fleasion (GPL-3.0) and is released under GPL-3.0; see `LICENSE` and `NOTICE.md`.
