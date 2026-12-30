@@ -60,6 +60,10 @@ use libfleasion::tls::{
 use serde_json::{json, Value};""",
         "imports",
     )
+    text = text.replace(
+        "let target = config.hosts.iter().any(|candidate| candidate == &host);",
+        "let target = config.hosts.iter().any(|candidate| candidate == &host)\n        || (config.rules.fflags_enabled && is_clientsettings_host(&host));",
+    )
     text = replace_once(
         text,
         """struct Config {
@@ -172,6 +176,14 @@ use serde_json::{json, Value};""",
             rules.set_replace(old, new);
         }
     }
+    let (fflags_enabled, fflags) = load_fflags_file(Path::new("/data/local/tmp/fl_fflags.json"));
+    rules.fflags_enabled = fflags_enabled;
+    rules.fflags = fflags;
+    println!(
+        "[fflags] enabled={} flag(s)={}",
+        rules.fflags_enabled,
+        rules.fflags.len()
+    );
     println!(
         "[rules] {} replacement(s), {} removal(s), {} cdn rule(s), {} local rule(s), auto_swap={}",
         rules.replacements.len(),
@@ -211,7 +223,8 @@ use serde_json::{json, Value};""",
             && (!server_config.rules.removals.is_empty()
                 || !server_config.rules.cdn.is_empty()
                 || !server_config.rules.locals.is_empty()))
-            || (server_is_cdn && !server_config.rules.locals.is_empty());
+            || (server_is_cdn && !server_config.rules.locals.is_empty())
+            || (is_clientsettings_host(&server_host) && server_config.rules.fflags_enabled);
         if server_uses_http {
             relay_server_active(
                 upstream,
@@ -288,6 +301,7 @@ use serde_json::{json, Value};""",
         host == "fts.rbxcdn.com" || host == "contentdelivery.roblox.com";
     if (host == "assetdelivery.roblox.com" && (!rules.is_empty() || auto_swap))
         || (is_cdn_host && !rules.locals.is_empty())
+        || (is_clientsettings_host(&host) && rules.fflags_enabled)
     {
         relay_client_active(
             client,
