@@ -21,7 +21,7 @@ public class ProxyService extends Service {
         super.onCreate();
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel channel = new NotificationChannel(CHANNEL, "Fleasion 代理", NotificationManager.IMPORTANCE_LOW);
+            NotificationChannel channel = new NotificationChannel(CHANNEL, "fleasion-yurt 代理", NotificationManager.IMPORTANCE_LOW);
             manager.createNotificationChannel(channel);
         }
     }
@@ -63,7 +63,7 @@ public class ProxyService extends Service {
 
     private Notification buildNotification(String text) {
         Notification.Builder builder = new Notification.Builder(this, CHANNEL);
-        builder.setContentTitle("Fleasion Android")
+        builder.setContentTitle("fleasion-yurt")
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setOngoing(true);
