@@ -2,6 +2,9 @@
 
 [English](README.en.md) | **中文**
 
+> 本项目由 DSH Coding 制作，功劳都是它的；我不过是提供了 token。
+> 作者 QQ：3610786996
+
 在 root 的 Android 手机上复刻 [Fleasion](https://github.com/fleasion/Fleasion) 的 Roblox 资产替换能力：本地 TLS 1.3 splice 代理拦截 Roblox 的 HTTPS 资产请求并改写，客户端照常走游戏加速器（不占用 VPN 槽）。
 
 > 非 Fleasion 官方项目。本仓库基于并链接 fleasion/Fleasion（GPL-3.0），按 GPL-3.0 发布，完整许可证见 `LICENSE`，声明见 `NOTICE.md`。
