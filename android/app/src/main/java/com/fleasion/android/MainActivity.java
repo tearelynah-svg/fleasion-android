@@ -83,8 +83,12 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         private void toast(final String text) {
-            MainActivity.this.runOnUiThread(
-                    () -> Toast.makeText(MainActivity.this, text, Toast.LENGTH_SHORT).show());
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Toast.makeText(MainActivity.this, text, Toast.LENGTH_SHORT).show();
+                }
+            });
         }
 
         private JSONObject readFflags() {
@@ -172,29 +176,35 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void startProxy() {
-            MainActivity.this.runOnUiThread(() -> {
-                String selected = getSharedPreferences("fleasion", MODE_PRIVATE)
-                        .getString("selected", "");
-                if (selected.isEmpty()) {
-                    toast("请先创建或选择配置");
-                    return;
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    String selected = getSharedPreferences("fleasion", MODE_PRIVATE)
+                            .getString("selected", "");
+                    if (selected.isEmpty()) {
+                        toast("请先创建或选择配置");
+                        return;
+                    }
+                    ProxyState.clearLog();
+                    ProxyState.setStatus("正在启动…");
+                    Intent intent = new Intent(MainActivity.this, ProxyService.class);
+                    intent.setAction(ProxyService.ACTION_START);
+                    intent.putExtra(ProxyService.EXTRA_CFG, selected);
+                    startForegroundService(intent);
                 }
-                ProxyState.clearLog();
-                ProxyState.setStatus("正在启动…");
-                Intent intent = new Intent(MainActivity.this, ProxyService.class);
-                intent.setAction(ProxyService.ACTION_START);
-                intent.putExtra(ProxyService.EXTRA_CFG, selected);
-                startForegroundService(intent);
             });
         }
 
         @JavascriptInterface
         public void stopProxy() {
-            MainActivity.this.runOnUiThread(() -> {
-                ProxyState.setStatus("正在停止…");
-                Intent intent = new Intent(MainActivity.this, ProxyService.class);
-                intent.setAction(ProxyService.ACTION_STOP);
-                startService(intent);
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    ProxyState.setStatus("正在停止…");
+                    Intent intent = new Intent(MainActivity.this, ProxyService.class);
+                    intent.setAction(ProxyService.ACTION_STOP);
+                    startService(intent);
+                }
             });
         }
 
@@ -205,11 +215,14 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void copyText(final String text) {
-            MainActivity.this.runOnUiThread(() -> {
-                ClipboardManager manager = (ClipboardManager)
-                        getSystemService(Context.CLIPBOARD_SERVICE);
-                manager.setPrimaryClip(ClipData.newPlainText("fleasion", text));
-                toast("已复制到剪贴板");
+            MainActivity.this.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    ClipboardManager manager = (ClipboardManager)
+                            getSystemService(Context.CLIPBOARD_SERVICE);
+                    manager.setPrimaryClip(ClipData.newPlainText("fleasion", text));
+                    toast("已复制到剪贴板");
+                }
             });
         }
     }
