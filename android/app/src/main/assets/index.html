@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Fleasion Android</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <header class="appbar">
+    <div class="title-row"><h1>Fleasion Android</h1><span class="ver">1.0</span></div>
+    <div class="tag">root 透明代理 · 官方 cfg 兼容</div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="rules">规则</button>
+      <button class="tab" data-tab="run">运行</button>
+      <button class="tab" data-tab="fflags">FFlags</button>
+      <button class="tab" data-tab="settings">设置</button>
+    </nav>
+  </header>
+  <main>
+    <section id="tab-rules" class="panel active">
+      <div class="pillrow">
+        <select id="profileSelect" class="profile"></select>
+        <button class="mini" id="btnNewProfile">新建</button>
+        <button class="mini" id="btnDupProfile">复制</button>
+        <button class="mini" id="btnRenameProfile">重命名</button>
+        <button class="mini" id="btnDeleteProfile">删除</button>
+      </div>
+      <div class="tablecard">
+        <div class="thead"><span>名称</span><span>模式</span><span>资产 ID</span><span>替换项</span></div>
+        <div id="ruleRows" class="rows"></div>
+      </div>
+      <div class="editcard">
+        <div class="card-head"><b>添加 / 编辑规则</b><span id="selectedInfo">未选择</span></div>
+        <div class="field"><label>名称</label><input id="ruleName" placeholder="例如：T 刀换刺刀"></div>
+        <div class="field"><label>资产 ID</label><input id="ruleIds" placeholder="多个 ID 用逗号/空格/分号分隔"></div>
+        <div class="field"><label>模式</label>
+          <div class="modes" id="modeChips">
+            <button data-mode="id" class="chip on">ID 互换</button>
+            <button data-mode="remove" class="chip">移除</button>
+            <button data-mode="local" class="chip">本地</button>
+            <button data-mode="cdn" class="chip">CDN</button>
+          </div>
+        </div>
+        <div class="field" id="targetField"><label id="targetLabel">替换为</label><input id="ruleTarget" placeholder="新资产 ID"></div>
+        <label class="check"><input type="checkbox" id="ruleEnabled" checked> 启用这条规则</label>
+        <div class="chips">
+          <button class="btn" id="btnNewRule">新建规则</button>
+          <button class="btn primary" id="btnUpdateRule">更新所选项</button>
+          <button class="btn danger" id="btnDeleteRule">删除规则</button>
+        </div>
+        <div class="chips">
+          <button class="btn" id="btnImportCfg">导入 cfg</button>
+          <button class="btn" id="btnPasteCfg">粘贴 cfg</button>
+          <button class="btn" id="btnCopyCfg">复制 cfg</button>
+          <button class="btn" id="btnSaveCfg">保存</button>
+        </div>
+        <input type="file" id="cfgFile" accept=".json,application/json,text/plain" style="display:none">
+        <div class="note">资产 ID 只支持数字 ID（&gt; 80）。ID 互换填新资产 ID；本地填手机文件路径（如 /storage/emulated/0/Download/a.obj）；CDN 填链接；移除留空。配置保存为官方 Fleasion cfg JSON。</div>
+      </div>
+      <div id="enabledStrip" class="strip">已加载</div>
+    </section>
+
+    <section id="tab-run" class="panel">
+      <div class="card">
+        <div class="card-title">状态</div>
+        <div class="status-grid">
+          <span class="label">运行状态</span><span class="value"><i id="runDot" class="dot off"></i><span id="runState">未启动</span></span>
+          <span class="label">加速器</span><span id="runTun">运行时自动检测</span>
+          <span class="label">Roblox UID</span><span id="runUid">未检测</span>
+          <span class="label">Root 权限</span><span id="runRoot">启动时请求</span>
+          <span class="label">当前配置</span><span id="runCfg">—</span>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn primary big" id="btnStart">▶ 启动代理</button>
+        <button class="btn danger big" id="btnStop">■ 停止代理</button>
+      </div>
+      <div class="logcard">
+        <div class="loghead"><span>运行日志</span><button class="linkbtn" id="btnClearLog">清空</button></div>
+        <pre id="logView" class="log">启动代理后，日志会显示在这里…</pre>
+      </div>
+      <div class="footnote">前提：root；加速器开启、VPN 关闭；Roblox 从后台彻底划掉重开。停止代理会清理 ip rule 和 iptables。</div>
+    </section>
+
+    <section id="tab-fflags" class="panel">
+      <div class="ff-head">
+        <div><div class="t">启用自定义 FastFlags</div><div class="s">启动代理时写入 /data/local/tmp/fl_fflags.json</div></div>
+        <label class="switch"><input type="checkbox" id="ffEnabled"><span></span></label>
+      </div>
+      <div class="ffcard" id="ffList"></div>
+      <div class="addff">
+        <div class="card-head"><b>添加 FastFlag</b></div>
+        <div class="addff-row">
+          <input id="ffKey" placeholder="Flag 名称，如 FFlagExample">
+          <input id="ffValue" placeholder="True" class="short">
+          <button class="btn primary" id="btnAddFf">添加</button>
+        </div>
+      </div>
+      <div class="chips">
+        <button class="btn" id="btnImportFf">导入 FFlags JSON</button>
+        <button class="btn" id="btnClearFf">清空全部</button>
+      </div>
+      <div class="warn">实验功能：FastFlags 通过代理改写 clientsettings 响应生效（仅支持 HTTP/1.1 的 /settings/application/ 响应）。不同 Roblox 版本/网络环境可能不生效或导致闪退，建议先用小号测试。</div>
+      <div class="note">修改后需要重启代理并强制关闭 Roblox 再重开。值可填 True / False / 数字 / 字符串。</div>
+    </section>
+
+    <section id="tab-settings" class="panel">
+      <div class="card">
+        <div class="card-title">关于</div>
+        <div class="aboutline">Fleasion Android 1.0（非官方 root 移植）</div>
+        <div class="aboutline muted">本地 TLS splice 代理 · 官方 Fleasion cfg 兼容 · GPL-3.0</div>
+      </div>
+      <div class="card">
+        <div class="card-title">路径</div>
+        <div class="status-grid">
+          <span class="label">代理程序</span><span class="mono">/data/local/tmp/splice_probe</span>
+          <span class="label">规则配置</span><span class="mono">/data/local/tmp/fl_cfg.json</span>
+          <span class="label">FastFlags</span><span class="mono">/data/local/tmp/fl_fflags.json</span>
+          <span class="label">抓包目录</span><span class="mono">/data/local/tmp/fl_splice</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">说明</div>
+        <div class="aboutline muted">1. 首次启动会弹出 root 授权，并释放内置的 splice_probe。</div>
+        <div class="aboutline muted">2. 启动前需先开游戏加速器并关闭 VPN；App 自动检测 tun 接口和 Roblox UID。</div>
+        <div class="aboutline muted">3. 修改规则 cfg 后重启代理即可；修改 FastFlags 后重启代理并重开 Roblox。</div>
+        <div class="aboutline muted">4. 项目源码：github.com/tearelynah-svg/fleasion-android</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="dialog">
+      <h2 id="modalTitle">标题</h2>
+      <p id="modalHint"></p>
+      <textarea id="modalInput" spellcheck="false"></textarea>
+      <div class="dialog-btns">
+        <button class="btn" id="modalCancel">取消</button>
+        <button class="btn primary" id="modalOk">确定</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
