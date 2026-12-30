@@ -49,7 +49,12 @@ public final class ProxyManager {
         List<String> names = new ArrayList<>();
         File[] files = cfgDir(context).listFiles();
         if (files != null) {
-            Arrays.sort(files, Comparator.comparing(File::getName));
+            Arrays.sort(files, new Comparator<File>() {
+                @Override
+                public int compare(File first, File second) {
+                    return first.getName().compareTo(second.getName());
+                }
+            });
             for (File file : files) {
                 if (file.isFile() && file.getName().endsWith(".json")) {
                     names.add(file.getName().substring(0, file.getName().length() - 5));
@@ -168,27 +173,30 @@ public final class ProxyManager {
             Process process = builder.start();
             proxyProcess = process;
             final InputStream stream = process.getInputStream();
-            Thread reader = new Thread(() -> {
-                try {
-                    byte[] buffer = new byte[4096];
-                    StringBuilder partial = new StringBuilder();
-                    int read;
-                    while ((read = stream.read(buffer)) > 0) {
-                        partial.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
-                        int index;
-                        while ((index = partial.indexOf("\n")) >= 0) {
-                            String line = partial.substring(0, index).trim();
-                            partial.delete(0, index + 1);
-                            if (!line.isEmpty()) ProxyState.log(line);
+            Thread reader = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        byte[] buffer = new byte[4096];
+                        StringBuilder partial = new StringBuilder();
+                        int read;
+                        while ((read = stream.read(buffer)) > 0) {
+                            partial.append(new String(buffer, 0, read, StandardCharsets.UTF_8));
+                            int index;
+                            while ((index = partial.indexOf("\n")) >= 0) {
+                                String line = partial.substring(0, index).trim();
+                                partial.delete(0, index + 1);
+                                if (!line.isEmpty()) ProxyState.log(line);
+                            }
                         }
+                        if (partial.length() > 0) ProxyState.log(partial.toString().trim());
+                    } catch (Exception ignored) {
                     }
-                    if (partial.length() > 0) ProxyState.log(partial.toString().trim());
-                } catch (Exception ignored) {
-                }
-                if (ProxyState.isRunning()) {
-                    ProxyState.setRunning(false);
-                    ProxyState.setStatus("代理进程已退出");
-                    ProxyState.log("[app] 代理进程已退出");
+                    if (ProxyState.isRunning()) {
+                        ProxyState.setRunning(false);
+                        ProxyState.setStatus("代理进程已退出");
+                        ProxyState.log("[app] 代理进程已退出");
+                    }
                 }
             });
             reader.setDaemon(true);
